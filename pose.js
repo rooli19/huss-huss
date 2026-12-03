@@ -1,5 +1,4 @@
-const HOLD_MS = 10;
-const RELEASE_MS = 120;
+const FIRST_HOLD_MS = 10;
 const MAX_FRAME_GAP_MS = 150;
 const TRACK_MEMORY_MS = 250;
 const MAX_LABEL_GAP_MS = 120;
@@ -60,7 +59,6 @@ function matchTracks(hands, tracks) {
 
 function clearPending(track) {
   track.poseSince = undefined;
-  track.releaseSince = undefined;
   track.proposedLabel = null;
   track.labelSince = undefined;
 }
@@ -74,7 +72,7 @@ function updateLabel(track, label, time, tracks) {
     track.labelSince = time;
   }
   track.labelSeen = time;
-  if (time - track.labelSince >= HOLD_MS
+  if (time - track.labelSince >= FIRST_HOLD_MS
     && !tracks.some(other => other !== track && other.label === label)) {
     track.label = label;
   }
@@ -96,7 +94,12 @@ export function createPoseDetector(initialNextHand = null) {
       tracks = tracks.filter(track => time - track.seen <= TRACK_MEMORY_MS);
       const paired = matchTracks(hands, tracks);
       for (const track of tracks) {
-        if (!paired.includes(track) || time - track.seen > MAX_FRAME_GAP_MS) clearPending(track);
+        if (!paired.includes(track)) {
+          clearPending(track);
+          track.used = false;
+        } else if (time - track.seen > MAX_FRAME_GAP_MS) {
+          clearPending(track);
+        }
       }
 
       const visible = hands.map((hand, index) => {
@@ -107,21 +110,30 @@ export function createPoseDetector(initialNextHand = null) {
 
         if (hand.matches) {
           track.poseSince ??= time;
-          track.releaseSince = undefined;
         } else {
           track.poseSince = undefined;
-          track.releaseSince ??= time;
-          if (time - track.releaseSince >= RELEASE_MS) track.used = false;
+          track.used = false;
         }
         return track;
       });
 
-      const fresh = visible.filter(track => !track.used && track.poseSince !== undefined
-        && (!nextHand || (track.label ?? track.proposedLabel) === nextHand));
-      const ready = fresh.filter(track => track.label && time - track.poseSince >= HOLD_MS);
-      ready.sort((a, b) => a.poseSince - b.poseSince || a.label.localeCompare(b.label));
-      const countedHand = ready[0]?.label ?? null;
-      if (countedHand) {
+      const fresh = visible.filter(track => !track.used && track.poseSince !== undefined);
+      let winner;
+      let progress = 0;
+      if (nextHand) {
+        const known = visible.find(track => track.label === nextHand);
+        winner = known ? fresh.find(track => track === known) : fresh.find(track =>
+          !track.label && hands[visible.indexOf(track)].label === nextHand);
+      } else {
+        const ready = fresh.filter(track => track.label && time - track.poseSince >= FIRST_HOLD_MS);
+        ready.sort((a, b) => a.poseSince - b.poseSince || a.label.localeCompare(b.label));
+        winner = ready[0];
+        progress = Math.max(0, ...fresh.map(track => (time - track.poseSince) / FIRST_HOLD_MS));
+      }
+      const countedHand = winner ? winner.label ?? nextHand : null;
+      if (winner) {
+        tracks = tracks.filter(track => track === winner || track.label !== countedHand);
+        winner.label = countedHand;
         nextHand = countedHand === 'Left' ? 'Right' : 'Left';
         // A pose already underway must end before it can count in another turn.
         for (const track of visible) {
@@ -129,10 +141,9 @@ export function createPoseDetector(initialNextHand = null) {
         }
       }
 
-      const progress = Math.max(0, ...fresh.map(track => (time - track.poseSince) / HOLD_MS));
       return {
         countedHand,
-        countedIndex: countedHand ? visible.indexOf(ready[0]) : -1,
+        countedIndex: winner ? visible.indexOf(winner) : -1,
         nextHand,
         progress: countedHand ? 1 : Math.min(.99, progress),
       };

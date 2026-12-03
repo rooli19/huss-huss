@@ -1,11 +1,17 @@
 const REACTIONS = [
-  { theme: 'shock', icon: '😱', text: 'NO WAY!' },
-  { theme: 'ice', icon: '🥶', text: 'ICE COLD' },
-  { theme: 'heat', icon: '🥵', text: 'TOO HOT!' },
-  { theme: 'quiet', icon: '🤫', text: 'QUIET STREAK' },
-  { theme: 'menace', icon: '😈', text: 'MENACE MODE' },
+  { theme: "shock", icon: "😱", text: "NO WAY!" },
+  { theme: "ice", icon: "🥶", text: "KRAZY" },
+  { theme: "heat", icon: "🥵", text: "KERWIN NOJA!!!" },
+  { theme: "quiet", icon: "🤫", text: "EFN!!!" },
+  { theme: "menace", icon: "😈", text: "FREAKY LUY!" },
 ];
-const SPOTS = ['upper-center', 'middle-left', 'middle-right', 'lower-left', 'lower-right'];
+const SPOTS = [
+  "upper-center",
+  "middle-left",
+  "middle-right",
+  "lower-left",
+  "lower-right",
+];
 
 export function createComboPicker(random = Math.random) {
   let lastReaction;
@@ -13,15 +19,20 @@ export function createComboPicker(random = Math.random) {
 
   return {
     reaction() {
-      const alternatives = REACTIONS.filter(reaction => reaction !== lastReaction);
+      const alternatives = REACTIONS.filter(
+        (reaction) => reaction !== lastReaction,
+      );
       lastReaction = alternatives[Math.floor(random() * alternatives.length)];
       return lastReaction;
     },
 
     spot(isClear = () => true) {
-      const alternatives = SPOTS.filter(spot => spot !== lastSpot);
+      const alternatives = SPOTS.filter((spot) => spot !== lastSpot);
       const start = Math.floor(random() * alternatives.length);
-      const ordered = [...alternatives.slice(start), ...alternatives.slice(0, start)];
+      const ordered = [
+        ...alternatives.slice(start),
+        ...alternatives.slice(0, start),
+      ];
       lastSpot = ordered.find(isClear) ?? ordered[0];
       return lastSpot;
     },

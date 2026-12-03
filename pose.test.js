@@ -6,14 +6,14 @@ function hand(label, x = label === 'Left' ? .25 : .75, matches = true) {
   return { label, matches, wrist: { x, y: .7 }, palm: { x: x + .03, y: .58 } };
 }
 
-function hold(detector, hands, time, offsets = [0, 5, 9, 10]) {
+function hold(detector, hands, time, offsets = [0, 10]) {
   return offsets.map(offset => detector.update(hands, time + offset));
 }
 
 test('counts at 10 ms with either hand first', () => {
   for (const first of ['Left', 'Right']) {
     const detector = createPoseDetector();
-    const frames = hold(detector, [hand(first)], 0);
+    const frames = hold(detector, [hand(first)], 0, [0, 5, 9, 10]);
     assert.deepEqual(frames.map(frame => frame.countedHand), [null, null, null, first]);
     assert.equal(frames[1].progress, .5);
     assert.equal(frames[3].nextHand, first === 'Left' ? 'Right' : 'Left');
@@ -26,13 +26,29 @@ test('can count on the second camera frame when it arrives after 10 ms', () => {
   assert.equal(detector.update([hand('Right')], 33).countedHand, 'Right');
 });
 
+test('counts the expected hand on its first qualifying frame, even before its track is locked', () => {
+  const detector = createPoseDetector();
+  hold(detector, [hand('Left')], 0);
+  assert.equal(detector.update([hand('Right', .75, false)], 28).countedHand, null);
+  assert.equal(detector.update([hand('Right')], 30).countedHand, 'Right');
+  assert.equal(detector.update([hand('Right')], 31).countedHand, null);
+  assert.equal(detector.update([hand('Left')], 50).countedHand, 'Left');
+});
+
 test('requires the opposite hand even after the previous hand leaves and returns', () => {
   const detector = createPoseDetector();
   assert.equal(hold(detector, [hand('Left')], 0).at(-1).countedHand, 'Left');
   detector.update([], 250);
   assert.equal(hold(detector, [hand('Left')], 500).at(-1).countedHand, null);
-  assert.equal(hold(detector, [hand('Right')], 800).at(-1).countedHand, 'Right');
-  assert.equal(hold(detector, [hand('Left')], 1100).at(-1).countedHand, 'Left');
+  assert.equal(detector.update([hand('Right')], 800).countedHand, 'Right');
+  assert.equal(detector.update([hand('Left')], 1100).countedHand, 'Left');
+});
+
+test('counts a returning hand at a new position without waiting for its old track to expire', () => {
+  const detector = createPoseDetector();
+  hold(detector, [hand('Left')], 0);
+  assert.equal(detector.update([hand('Right')], 30).countedHand, 'Right');
+  assert.equal(detector.update([hand('Left', .45)], 50).countedHand, 'Left');
 });
 
 test('counts the second hand while the first is held and tolerates changing result order', () => {
@@ -40,13 +56,12 @@ test('counts the second hand while the first is held and tolerates changing resu
   const left = hand('Left');
   const right = hand('Right');
   hold(detector, [left], 0);
-  assert.equal(detector.update([left, right], 240).countedHand, null);
-  const outcome = detector.update([right, left], 265);
+  const outcome = detector.update([right, left], 240);
   assert.equal(outcome.countedHand, 'Right');
   assert.equal(outcome.countedIndex, 0);
   assert.equal(hold(detector, [right, left], 340).at(-1).countedHand, null);
-  hold(detector, [right, hand('Left', .25, false)], 720, [0, 60, 120]);
-  assert.equal(hold(detector, [right, left], 960).at(-1).countedHand, 'Left');
+  detector.update([right, hand('Left', .25, false)], 390);
+  assert.equal(detector.update([right, left], 420).countedHand, 'Left');
 });
 
 test('a simultaneous hold only counts once', () => {
@@ -69,16 +84,16 @@ test('ignores unstable labels before identity lock and label flips afterward', (
   assert.equal(detector.update([flipped], 440).nextHand, 'Right');
 });
 
-test('waits for consistent confident labels through brief uncertain frames', () => {
+test('an unconfirmed track needs a confident current label to score the expected hand', () => {
   const detector = createPoseDetector('Right');
-  assert.equal(detector.update([hand('Right')], 0).countedHand, null);
-  detector.update([hand(null, .75)], 50);
+  detector.update([hand('Right', .75, false)], 0);
+  assert.equal(detector.update([hand(null, .75)], 50).countedHand, null);
   assert.equal(detector.update([hand('Right')], 80).countedHand, 'Right');
   detector.update([hand(null, .75)], 120);
   assert.equal(detector.update([hand('Right')], 180).countedHand, null);
 });
 
-test('brief loss resets hold progress and brief non-pose frames do not rearm a held pose', () => {
+test('brief loss resets the first hold and a continuous pose cannot score after reset', () => {
   const detector = createPoseDetector();
   detector.update([hand('Left')], 0);
   detector.update([hand('Left')], 5);
@@ -87,10 +102,9 @@ test('brief loss resets hold progress and brief non-pose frames do not rearm a h
   assert.equal(detector.update([hand('Left')], 69).countedHand, null);
   assert.equal(detector.update([hand('Left')], 70).countedHand, 'Left');
   detector.reset();
-  detector.update([hand('Left', .25, false)], 170);
-  assert.equal(hold(detector, [hand('Left')], 230).at(-1).countedHand, null);
-  hold(detector, [hand('Left', .25, false)], 400, [0, 60, 120]);
-  assert.equal(hold(detector, [hand('Left')], 1020).at(-1).countedHand, 'Left');
+  assert.equal(hold(detector, [hand('Left')], 170).at(-1).countedHand, null);
+  detector.update([hand('Left', .25, false)], 200);
+  assert.equal(hold(detector, [hand('Left')], 230).at(-1).countedHand, 'Left');
 });
 
 test('reset clears the required hand and restart can restore it', () => {
