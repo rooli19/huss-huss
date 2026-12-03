@@ -15,6 +15,9 @@ export function observeHand(landmarks, world, category, aspectRatio) {
     && distance(world[0], world[base + 3]) > 1.15 * distance(world[0], world[base + 1])
   )).length : 0;
   const compact = extended >= 3 && distance(world[8], world[20]) <= 1.8 * distance(world[5], world[17]);
+  const openPalm = extended === 4 && rise >= .85 * Math.abs(wrist.x - middleTip.x)
+    && FINGERS.every(base => landmarks[base + 3].y < landmarks[base].y)
+    && hasOpenThumbAndSpread(world, distance);
   const label = category?.score >= .65 && ['Left', 'Right'].includes(category.categoryName)
     ? category.categoryName : null;
 
@@ -22,8 +25,17 @@ export function observeHand(landmarks, world, category, aspectRatio) {
     wrist: { x: wrist.x, y: wrist.y / aspectRatio },
     palm: { x: (wrist.x + middleKnuckle.x) / 2, y: (wrist.y + middleKnuckle.y) / (2 * aspectRatio) },
     matches: compact && angle >= 20 && angle <= 70,
+    openPalm,
     label,
   };
+}
+
+function hasOpenThumbAndSpread(world, distance) {
+  const palmWidth = distance(world[5], world[17]);
+  return palmWidth > 0
+    && distance(world[8], world[20]) >= 1.15 * palmWidth
+    && distance(world[2], world[4]) >= 1.45 * distance(world[2], world[3])
+    && distance(world[4], world[5]) >= .75 * palmWidth;
 }
 
 function trackDistance(hand, track) {

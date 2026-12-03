@@ -49,6 +49,12 @@
           </div>
           <div class="effects" id="effects" aria-hidden="true"></div>
           <div
+            class="round-countdown"
+            id="round-countdown"
+            role="status"
+            aria-atomic="true"
+          ></div>
+          <div
             class="combo-effects"
             id="combo-effects"
             role="status"
@@ -59,7 +65,9 @@
         <aside class="controls" aria-labelledby="instructions">
           <div class="gesture-card">
             <div class="gesture-art" aria-hidden="true">
-              <span>←</span><span>✋</span><span>→</span>
+              <img
+                src="https://media.tenor.com/tcU6yYTo8JcAAAAM/huss-huss-huss-huss-huss.gif"
+              />
             </div>
             <h2 id="instructions">huss huss.</h2>
             <p>In this town everyone goes out partying, except me.</p>
@@ -78,9 +86,9 @@
             <button id="camera-toggle" type="button">
               Start camera <span aria-hidden="true">↗</span>
             </button>
-            <button id="challenge-start" type="button" disabled>
-              Start Challenge
-            </button>
+            <p id="challenge-hint" class="message challenge-hint" hidden>
+              raise both hands to start.
+            </p>
             <p
               id="challenge-result"
               class="message challenge-result"
@@ -97,8 +105,7 @@
       </div>
 
       <footer>
-        <span aria-hidden="true">●</span> Camera processing stays on this
-        device.
+        <span aria-hidden="true">●</span> who's the kid in the beanie?
       </footer>
     </main>
 

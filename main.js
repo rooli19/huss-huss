@@ -22,8 +22,9 @@ const freePlayScore = document.querySelector('#free-play-score');
 const challengeHud = document.querySelector('#challenge-hud');
 const challengeTime = document.querySelector('#challenge-time');
 const challengeScore = document.querySelector('#challenge-score');
-const challengeButton = document.querySelector('#challenge-start');
+const challengeHint = document.querySelector('#challenge-hint');
 const challengeResult = document.querySelector('#challenge-result');
+const countdownDisplay = document.querySelector('#round-countdown');
 const comboEffects = document.querySelector('#combo-effects');
 const comboTemplate = document.querySelector('#combo-effect');
 const challenge = createChallenge();
@@ -37,6 +38,8 @@ let soundBuffer;
 let effectTimeout;
 let comboTimeout;
 let countdownInterval;
+let renderedPhase = 'idle';
+let goUntil = 0;
 
 function showMessage(element, message = '') {
   element.textContent = message;
@@ -64,14 +67,38 @@ function updateCount() {
 function renderChallenge(now = performance.now()) {
   const { phase, score, secondsLeft } = challenge.snapshot(now);
   const running = phase === 'running';
+  const countingDown = phase === 'countdown';
   const idle = phase === 'idle';
-  if (!running) clearInterval(countdownInterval);
+  if (running && renderedPhase === 'countdown') {
+    session.detector = createPoseDetector(nextHand);
+    goUntil = now + 480;
+  }
+  renderedPhase = phase;
+  if (running || countingDown) {
+    countdownInterval ??= setInterval(() => renderChallenge(), 80);
+  } else {
+    clearInterval(countdownInterval);
+    countdownInterval = undefined;
+    goUntil = 0;
+  }
+
+  const countdownText = countingDown ? String(secondsLeft) : running && now < goUntil ? 'GO!' : '';
+  if (countdownDisplay.textContent !== countdownText) {
+    countdownDisplay.replaceChildren();
+    if (countdownText) {
+      const numeral = document.createElement('span');
+      numeral.textContent = countdownText;
+      if (countdownText === 'GO!') numeral.className = 'countdown-go';
+      countdownDisplay.append(numeral);
+    }
+  }
 
   freePlayScore.hidden = running;
-  challengeHud.hidden = idle;
-  challengeButton.disabled = !session?.landmarker || running;
-  const buttonLabel = running ? 'Challenge running' : idle ? 'Start Challenge' : 'Play Again';
-  if (challengeButton.textContent !== buttonLabel) challengeButton.textContent = buttonLabel;
+  challengeHud.hidden = idle || countingDown;
+  challengeHint.hidden = !session?.landmarker || running || countingDown;
+  const startHint = idle ? 'raise both hands to start.'
+    : 'Lower one hand, then show all 10 fingers to play again.';
+  if (!challengeHint.hidden && challengeHint.textContent.trim() !== startHint) challengeHint.textContent = startHint;
 
   const timeLabel = `${secondsLeft}s`;
   if (challengeTime.textContent !== timeLabel) {
@@ -81,7 +108,7 @@ function renderChallenge(now = performance.now()) {
   const scoreLabel = String(score).padStart(2, '0');
   if (challengeScore.value !== scoreLabel) challengeScore.value = scoreLabel;
   const status = phase === 'complete' ? 'Round complete' : 'Round ended early';
-  const result = running || idle ? '' : `${status} · ${score} ${score === 1 ? 'huss' : 'husses'}`;
+  const result = running || idle || countingDown ? '' : `${status} · ${score} ${score === 1 ? 'huss' : 'husses'}`;
   if (challengeResult.textContent !== result) showMessage(challengeResult, result);
 }
 
@@ -231,17 +258,32 @@ function readFrame(current, time) {
 
       const hands = result.landmarks.map((landmarks, index) => {
         const hand = observeHand(landmarks, result.worldLandmarks[index], result.handedness[index]?.[0], width / height);
-        drawHand(landmarks, current.handConnections, hand.matches);
+        drawHand(landmarks, current.handConnections, hand.matches || hand.openPalm);
         return hand;
       });
-      const outcome = current.detector.update(hands, time);
-      nextHand = outcome.nextHand;
-      if (outcome.countedHand) celebrate(current, outcome.countedHand, result.landmarks[outcome.countedIndex]);
+      const showingTen = hands.length === 2 && hands.every(hand => hand.openPalm);
+      const now = performance.now();
+      if (challenge.observeStart(showingTen, now)) {
+        clearCombo();
+        clearEffect();
+      }
+      const { phase } = challenge.snapshot(now);
+      if (phase !== renderedPhase) renderChallenge(now);
+
+      let progress = 0;
+      if (phase !== 'countdown') {
+        const poses = showingTen ? hands.map(hand => ({ ...hand, matches: false })) : hands;
+        const outcome = current.detector.update(poses, time);
+        nextHand = outcome.nextHand;
+        progress = outcome.progress;
+        if (outcome.countedHand) celebrate(current, outcome.countedHand, result.landmarks[outcome.countedIndex]);
+      }
 
       let hint = '';
       if (!hands.length) hint = 'No hand detected';
-      else if (!hands.some(hand => hand.matches)) hint = 'Angle your fingers upward and together.';
-      updateTracking(outcome.progress, hint);
+      else if (showingTen && phase !== 'countdown' && phase !== 'running') hint = 'Hold both hands steady.';
+      else if (!showingTen && phase !== 'countdown' && !hands.some(hand => hand.matches)) hint = 'Angle your fingers upward and together.';
+      updateTracking(progress, hint);
     }
     current.frameRequest = requestAnimationFrame(nextTime => readFrame(current, nextTime));
   } catch (error) {
@@ -316,14 +358,6 @@ async function startCamera() {
 cameraButton.addEventListener('click', () => {
   if (session) stopCamera();
   else startCamera();
-});
-challengeButton.addEventListener('click', () => {
-  const now = performance.now();
-  if (!session?.landmarker || !challenge.start(now)) return;
-  clearCombo();
-  clearEffect();
-  renderChallenge(now);
-  countdownInterval = setInterval(() => renderChallenge(), 100);
 });
 document.querySelector('#reset').addEventListener('click', () => {
   count = 0;

@@ -84,16 +84,30 @@ button { font: inherit; }
 .buttons button:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
 .buttons #camera-toggle { background: var(--lime); border-color: transparent; color: #1e2114; }
 .buttons #camera-toggle:hover { background: #f1ffa8; }
-.buttons #challenge-start { background: #392d54; border-color: #594778; color: #f0e6ff; }
-.buttons #challenge-start:not(:disabled):hover { background: #4b396e; }
-.buttons #challenge-start:disabled { opacity: .55; cursor: default; scale: 1; }
 .buttons button span { font-size: 1.1rem; }
 .message { margin: 2px 0; color: #ffe3aa; font-size: .83rem; line-height: 1.45; }
-.challenge-result { color: var(--violet); font-weight: 650; }
+.challenge-hint, .challenge-result { color: var(--violet); font-weight: 650; }
 footer { display: flex; align-items: center; gap: 8px; margin-top: 18px; color: var(--muted); font-size: .78rem; }
 footer span { color: var(--violet); font-size: .62rem; }
 
 .effects { container-type: inline-size; position: absolute; inset: 0; pointer-events: none; }
+.round-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--violet);
+  font: italic 950 clamp(4rem, 15vw, 9rem)/1 'Segoe UI', sans-serif;
+  text-shadow: 0 3px 0 #241433, 0 5px 24px #101014;
+}
+.round-countdown span { animation: countdown-pop 380ms cubic-bezier(.16, .85, .32, 1) both; }
+.round-countdown .countdown-go { color: var(--lime); }
+
+@keyframes countdown-pop {
+  0% { opacity: 0; transform: scale(.65); }
+  58% { opacity: 1; transform: scale(1.08); }
+}
 .burst-anchor {
   position: absolute;
   font-size: clamp(2rem, 10cqw, 5rem);
@@ -209,7 +223,7 @@ footer span { color: var(--violet); font-size: .62rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .burst, .emoji, .combo-banner, .combo-spot[data-reaction='quiet'] .combo-copy { animation: none; }
+  .burst, .emoji, .round-countdown span, .combo-banner, .combo-spot[data-reaction='quiet'] .combo-copy { animation: none; }
   .bolt, .spark, .flame { transform: translate(var(--x), var(--y)); }
   .buttons button { transition: none; }
   .buttons button:active { scale: 1; }

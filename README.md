@@ -13,6 +13,6 @@ Camera frames stay in the browser. The app serves the sound, model, and tracking
 
 After the first huss, the opposite hand scores on the first camera frame that recognizes its pose. Lower a hand or leave the pose before using it again.
 
-Select **Start Challenge** after the camera is ready to play a 30-second round. Your free-play score stays separate, and the round shows combo effects at 5, 10, 20, and every additional 10 husses. **Play Again** starts a fresh round.
+Raise both hands with all ten fingers spread to start a 3–2–1 countdown, then play a 30-second round. You can lower your hands as soon as the countdown starts. Your free-play score stays separate, and the round shows combo effects at 5, 10, 20, and every additional 10 husses. To replay, lower at least one hand and show all ten fingers again.
 
 Run `npm.cmd test` for the gesture tests and `npm.cmd run build` to build the app.

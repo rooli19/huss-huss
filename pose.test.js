@@ -145,3 +145,19 @@ test('recognizes both diagonals and rejects upright, flat, down, splayed and cur
   assert.equal(observe(40, 2.5).matches, false);
   assert.equal(observe(40, 1, true).matches, false);
 });
+
+test('recognizes a raised palm only with all five fingers extended and spread', () => {
+  const observe = (angle, spread, tuckedThumb = false, curled = false) => {
+    const [image, world] = landmarks(angle, spread, curled);
+    world[2] = { x: -.025, y: -.032, z: 0 };
+    world[3] = { x: -.055, y: -.044, z: 0 };
+    world[4] = tuckedThumb ? { x: -.031, y: -.05, z: 0 } : { x: -.092, y: -.059, z: 0 };
+    return observeHand(image, world, { categoryName: 'Left', score: .99 }, 4 / 3).openPalm;
+  };
+  assert.equal(observe(90, 1.6), true);
+  assert.equal(observe(70, 1.6), true);
+  assert.equal(observe(90, 1.6, true), false);
+  assert.equal(observe(90, 1.6, false, true), false);
+  assert.equal(observe(90, 1), false);
+  assert.equal(observe(10, 1.6), false);
+});
