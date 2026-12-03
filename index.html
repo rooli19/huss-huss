@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101014" />
+    <title>Huss Huss</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <div class="console">
+        <section class="camera" data-live="false" aria-label="Webcam preview">
+          <video
+            id="webcam"
+            muted
+            playsinline
+            aria-label="Mirrored webcam feed"
+          ></video>
+          <canvas id="hand-skeleton" aria-hidden="true"></canvas>
+          <div class="frame-corners" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </div>
+          <p class="camera-state" id="camera-state" role="status">Camera off</p>
+          <div class="counter">
+            <div id="free-play-score">
+              <span id="count-label">Free play</span>
+              <output id="count" aria-labelledby="count-label">00</output>
+            </div>
+            <div class="challenge-hud" id="challenge-hud" hidden>
+              <div>
+                <span>Time left</span>
+                <time id="challenge-time" datetime="PT30S">30s</time>
+              </div>
+              <div>
+                <span id="challenge-score-label">Round score</span>
+                <output
+                  id="challenge-score"
+                  aria-labelledby="challenge-score-label"
+                  >00</output
+                >
+              </div>
+            </div>
+          </div>
+          <div class="camera-idle">
+            <span class="camera-icon" aria-hidden="true">◎</span>
+            <p>Your camera goes here</p>
+          </div>
+          <div class="effects" id="effects" aria-hidden="true"></div>
+          <div
+            class="combo-effects"
+            id="combo-effects"
+            role="status"
+            aria-atomic="true"
+          ></div>
+        </section>
+
+        <aside class="controls" aria-labelledby="instructions">
+          <div class="gesture-card">
+            <div class="gesture-art" aria-hidden="true">
+              <span>←</span><span>✋</span><span>→</span>
+            </div>
+            <h2 id="instructions">huss huss.</h2>
+            <p>In this town everyone goes out partying, except me.</p>
+            <div class="tracking" id="tracking" hidden>
+              <p id="tracking-status" role="status"></p>
+              <progress
+                id="pose-progress"
+                aria-label="Pose hold progress"
+                max="100"
+                value="0"
+              ></progress>
+              <p id="tracking-hint" hidden></p>
+            </div>
+          </div>
+          <div class="buttons">
+            <button id="camera-toggle" type="button">
+              Start camera <span aria-hidden="true">↗</span>
+            </button>
+            <button id="challenge-start" type="button" disabled>
+              Start Challenge
+            </button>
+            <p
+              id="challenge-result"
+              class="message challenge-result"
+              role="status"
+              hidden
+            ></p>
+            <button id="reset" type="button">
+              Reset count <span aria-hidden="true">↺</span>
+            </button>
+            <p id="camera-message" class="message" role="alert" hidden></p>
+            <p id="audio-message" class="message" role="status" hidden></p>
+          </div>
+        </aside>
+      </div>
+
+      <footer>
+        <span aria-hidden="true">●</span> Camera processing stays on this
+        device.
+      </footer>
+    </main>
+
+    <template id="huss-effect">
+      <div class="burst-anchor">
+        <div class="burst">
+          <span class="burst-title">HUSS!</span>
+          <span class="emoji bolt">⚡</span>
+          <span class="emoji spark">✨</span>
+          <span class="emoji flame">🔥</span>
+        </div>
+      </div>
+    </template>
+    <template id="combo-effect">
+      <div class="combo-spot">
+        <div class="combo-banner">
+          <span class="combo-icon" aria-hidden="true"></span>
+          <div class="combo-copy">
+            <strong class="combo-reaction"></strong>
+            <span class="combo-title"></span>
+          </div>
+        </div>
+      </div>
+    </template>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
